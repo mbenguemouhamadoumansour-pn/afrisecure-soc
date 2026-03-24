@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AfriSecure SOC</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0a0a;
+            color: #00ff88;
+            min-height: 100vh;
+        }
+        header {
+            background: #111;
+            border-bottom: 2px solid #00ff88;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { font-size: 1.8em; color: #00ff88; }
+        header span { color: #888; font-size: 0.9em; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            padding: 30px 40px;
+        }
+        .card {
+            background: #111;
+            border: 1px solid #00ff8844;
+            border-radius: 8px;
+            padding: 25px;
+            text-align: center;
+        }
+        .card h3 { color: #888; font-size: 0.85em; margin-bottom: 10px; }
+        .card .value { font-size: 2.5em; font-weight: bold; }
+        .card.attacks .value  { color: #ff4444; }
+        .card.benign .value   { color: #00ff88; }
+        .card.traffic .value  { color: #00aaff; }
+        .card.blocked .value  { color: #ffaa00; }
+        .section {
+            margin: 0 40px 30px;
+            background: #111;
+            border: 1px solid #00ff8844;
+            border-radius: 8px;
+            padding: 25px;
+        }
+        .section h2 {
+            color: #00ff88;
+            margin-bottom: 15px;
+            font-size: 1em;
+            border-bottom: 1px solid #00ff8822;
+            padding-bottom: 10px;
+        }
+        .incident {
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: #0a0a0a;
+            border-left: 3px solid #ff4444;
+            border-radius: 4px;
+            font-size: 0.85em;
+            color: #ccc;
+        }
+        .status {
+            display: inline-block;
+            width: 10px; height: 10px;
+            background: #00ff88;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🔐 AfriSecure SOC</h1>
+    <span><span class="status"></span>Système actif — Mise à jour toutes les 5s</span>
+</header>
+
+<div class="grid">
+    <div class="card traffic">
+        <h3>TRAFIC TOTAL</h3>
+        <div class="value" id="total_traffic">—</div>
+    </div>
+    <div class="card benign">
+        <h3>TRAFIC NORMAL</h3>
+        <div class="value" id="total_benign">—</div>
+    </div>
+    <div class="card attacks">
+        <h3>ATTAQUES DÉTECTÉES</h3>
+        <div class="value" id="total_attacks">—</div>
+    </div>
+    <div class="card blocked">
+        <h3>IP BLOQUÉES</h3>
+        <div class="value" id="blocked_ips">—</div>
+    </div>
+</div>
+
+<div class="section">
+    <h2>📋 DERNIERS INCIDENTS</h2>
+    <div id="incidents">Chargement...</div>
+</div>
+
+<script>
+function updateStats() {
+    fetch('/api/stats')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('total_traffic').textContent = data.total_traffic.toLocaleString();
+            document.getElementById('total_benign').textContent  = data.total_benign.toLocaleString();
+            document.getElementById('total_attacks').textContent = data.total_attacks.toLocaleString();
+            document.getElementById('blocked_ips').textContent   = data.blocked_ips;
+        });
+}
+
+function updateIncidents() {
+    fetch('/api/incidents')
+        .then(r => r.json())
+        .then(data => {
+            const div = document.getElementById('incidents');
+            if (data.length === 0) {
+                div.innerHTML = '<p style="color:#555">Aucun incident enregistré.</p>';
+                return;
+            }
+            div.innerHTML = data.map(i =>
+                `<div class="incident">${i}</div>`
+            ).join('');
+        });
+}
+
+// Mise à jour initiale + toutes les 5 secondes
+updateStats();
+updateIncidents();
+setInterval(() => { updateStats(); updateIncidents(); }, 5000);
+</script>
+
+</body>
+</html>
